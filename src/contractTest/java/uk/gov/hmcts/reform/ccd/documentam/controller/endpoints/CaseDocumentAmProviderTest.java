@@ -6,8 +6,7 @@ import au.com.dius.pact.provider.junitsupport.IgnoreNoPactsToVerify;
 import au.com.dius.pact.provider.junitsupport.Provider;
 import au.com.dius.pact.provider.junitsupport.State;
 import au.com.dius.pact.provider.junitsupport.loader.PactBroker;
-import au.com.dius.pact.provider.junitsupport.loader.PactBrokerConsumerVersionSelectors;
-import au.com.dius.pact.provider.junitsupport.loader.SelectorBuilder;
+import au.com.dius.pact.provider.junitsupport.loader.VersionSelector;
 import au.com.dius.pact.provider.spring.spring6.Spring6MockMvcTestTarget;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -52,7 +51,8 @@ import static uk.gov.hmcts.reform.ccd.documentam.apihelper.Constants.SERVICE_PER
 
 @ExtendWith(SpringExtension.class)
 @Provider("case-document-am-api")
-@PactBroker(url = "${PACT_BROKER_FULL_URL:http://localhost}")
+@PactBroker(url = "${PACT_BROKER_FULL_URL:http://localhost}",
+    consumerVersionSelectors = {@VersionSelector(tag = "master")})
 @ContextConfiguration(classes = {ContractConfig.class})
 @TestPropertySource(properties = {
     "case.document.am.api.enabled=true",
@@ -82,11 +82,6 @@ public class CaseDocumentAmProviderTest {
 
     @Autowired
     CaseDocumentAmController caseDocumentAmController;
-
-    @PactBrokerConsumerVersionSelectors
-    public static SelectorBuilder consumerVersionSelectors() {
-        return new SelectorBuilder().tag("master");
-    }
 
     @TestTemplate
     @ExtendWith(PactVerificationInvocationContextProvider.class)
