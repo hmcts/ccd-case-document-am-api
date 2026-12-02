@@ -18,13 +18,13 @@ plugins {
 
 ext {
   set('springCloudVersion', '2025.1.4')
-  set('log4j2.version', '2.24.3')
+  set('log4j2.version', '2.25.4')
   set('snakeyaml.version', '2.6')
   junit               = '6.1.3'
   junitPlatform       = '6.1.3'
   jjwt                = '0.13.0'
   lombok              = '1.18.48'
-  groovy              = '4.0.22'
+  groovy              = '4.0.33'
 
   // TEST VERSIONS
   pactVersion         = '4.7.5'
@@ -250,7 +250,26 @@ dependencyCheck {
   suppressionFile = 'config/owasp/suppressions.xml'
 }
 
-dependencyUpdates.resolutionStrategy {
+tasks.register("printAuditLogTag") {
+  group = "Help"
+  description = "Prints the audit log tag used by AuditLogFormatter."
+  dependsOn classes
+
+  doLast {
+    URL[] classpathUrls = sourceSets.main.runtimeClasspath.files.collect { it.toURI().toURL() } as URL[]
+    URLClassLoader classLoader = new URLClassLoader(classpathUrls, (ClassLoader) null)
+    Class<?> formatterClass = Class.forName(
+      "uk.gov.hmcts.reform.ccd.documentam.auditlog.AuditLogFormatter",
+      false,
+      classLoader
+    )
+    def tagField = formatterClass.getDeclaredField("TAG")
+    tagField.setAccessible(true)
+    println tagField.get(null)
+  }
+}
+
+dependencyUpdates.resolutionStrategy = {
   componentSelection { rules ->
     rules.all { ComponentSelection selection ->
       boolean rejected = ['alpha', 'beta', 'rc', 'cr', 'm'].any { qualifier ->

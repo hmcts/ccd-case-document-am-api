@@ -7,8 +7,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
-import java.util.LinkedHashMap;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -31,7 +31,7 @@ public class AuditLogFormatter {
 
     public String format(AuditEntry entry) {
         Map<String, Object> logEntry = new LinkedHashMap<>();
-        logEntry.put("tag", TAG);
+        add(logEntry, "tag", TAG);
         add(logEntry, "dateTime", entry.getDateTime());
         add(logEntry, "operationType", entry.getOperationType());
         add(logEntry, "idamId", entry.getIdamId());
@@ -43,6 +43,7 @@ public class AuditLogFormatter {
         add(logEntry, "caseType", entry.getCaseType());
         add(logEntry, "caseId", entry.getCaseId());
         add(logEntry, "X-Request-ID", entry.getRequestId());
+
         try {
             return jsonMapper.writeValueAsString(logEntry);
         } catch (JacksonException e) {
