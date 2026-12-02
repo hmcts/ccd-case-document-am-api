@@ -45,12 +45,23 @@ class Jackson3AnnotationRoundTripTest {
             )).build()
         ).build());
 
+        assertThat(json).contains("_embedded");
         assertThat(json).contains("\"originalDocumentName\":\"original.pdf\"");
         assertThat(json).contains("\"mimeType\":\"application/pdf\"");
         assertThat(json).contains("\"createdOn\":\"2030-01-01T00:00:00.000+00:00\"");
         assertThat(json).contains("\"createdBy\":\"created-test\"");
         assertThat(json).contains("\"modifiedOn\":\"2030-01-01T00:00:00.000+00:00\"");
         assertThat(json).contains("\"lastModifiedBy\":\"modified-test\"");
+
+        DmUploadResponse reverseResponse = jsonMapper.readValue(json, DmUploadResponse.class);
+
+        assertThat(reverseResponse.getEmbedded().getDocuments().get(0).getOriginalDocumentName()).isEqualTo("original.pdf");
+        assertThat(reverseResponse.getEmbedded().getDocuments().get(0).getMimeType()).isEqualTo("application/pdf");
+        assertThat(reverseResponse.getEmbedded().getDocuments().get(0).getCreatedOn()).isEqualTo(firstJan2030);
+        assertThat(reverseResponse.getEmbedded().getDocuments().get(0).getCreatedBy()).isEqualTo("created-test");
+        assertThat(reverseResponse.getEmbedded().getDocuments().get(0).getModifiedOn()).isEqualTo(firstJan2030);
+        assertThat(reverseResponse.getEmbedded().getDocuments().get(0).getLastModifiedBy()).isEqualTo("modified-test");
+
 
         DmUploadResponse response = jsonMapper.readValue("""
             {
@@ -62,7 +73,8 @@ class Jackson3AnnotationRoundTripTest {
                             "createdOn": "2030-01-01T00:00:00.000+00:00",
                             "createdBy": "created-test",
                             "modifiedOn": "2030-01-01T00:00:00.000+00:00",
-                            "lastModifiedBy": "modified-test"
+                            "lastModifiedBy": "modified-test",
+                            "unknown_property": "ignored"
                         }
                     ]
                 }
