@@ -55,7 +55,8 @@ class Jackson3AnnotationRoundTripTest {
 
         DmUploadResponse reverseResponse = jsonMapper.readValue(json, DmUploadResponse.class);
 
-        assertThat(reverseResponse.getEmbedded().getDocuments().get(0).getOriginalDocumentName()).isEqualTo("original.pdf");
+        assertThat(reverseResponse.getEmbedded().getDocuments().get(0).getOriginalDocumentName())
+            .isEqualTo("original.pdf");
         assertThat(reverseResponse.getEmbedded().getDocuments().get(0).getMimeType()).isEqualTo("application/pdf");
         assertThat(reverseResponse.getEmbedded().getDocuments().get(0).getCreatedOn()).isEqualTo(firstJan2030);
         assertThat(reverseResponse.getEmbedded().getDocuments().get(0).getCreatedBy()).isEqualTo("created-test");
