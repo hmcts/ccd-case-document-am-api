@@ -64,9 +64,9 @@ import static uk.gov.hmcts.reform.ccd.documentam.apihelper.Constants.RESOURCE_NO
 @Slf4j
 public class DocumentStoreClient {
 
-    private static final String PROXY_HEADER_PREFIX = "proxy-";
     private static final Set<String> HOP_BY_HOP_RESPONSE_HEADERS = Set.of(
-        "connection", "keep-alive", "te", "trailer", "transfer-encoding", "upgrade"
+        "connection", "keep-alive", "te", "trailer", "transfer-encoding", "upgrade",
+        "proxy-connection", "proxy-authenticate", "proxy-authorization"
     );
 
     private final RestTemplate restTemplate;
@@ -225,7 +225,7 @@ public class DocumentStoreClient {
             received.add(header.getName(), header.getValue());
         }
         forwardableHeaders(received).forEach((name, values) -> values.forEach(
-            value -> httpResponseOut.addHeader(name, value)));
+            value -> httpResponseOut.setHeader(name, value)));
     }
 
     /**
@@ -241,7 +241,6 @@ public class DocumentStoreClient {
         received.forEach((name, values) -> {
             final String lowerCaseName = name.toLowerCase(Locale.ROOT);
             if (!HOP_BY_HOP_RESPONSE_HEADERS.contains(lowerCaseName)
-                && !lowerCaseName.startsWith(PROXY_HEADER_PREFIX)
                 && !namedByConnection.contains(lowerCaseName)) {
                 forwarded.addAll(name, values);
             }

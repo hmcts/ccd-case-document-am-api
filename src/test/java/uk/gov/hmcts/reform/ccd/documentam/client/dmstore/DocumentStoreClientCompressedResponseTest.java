@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.RestTemplate;
@@ -52,6 +53,7 @@ class DocumentStoreClientCompressedResponseTest {
 
     private WireMockServer dmStore;
     private CloseableHttpClient httpClient;
+    private RestTemplate dmStoreRestTemplate;
     private DocumentStoreClient documentStoreClient;
     private UUID documentId;
 
@@ -78,14 +80,16 @@ class DocumentStoreClientCompressedResponseTest {
         ReflectionTestUtils.setField(configuration, "maxClientPerRoute", 10);
         ReflectionTestUtils.setField(configuration, "validateAfterInactivity", 1000);
         httpClient = configuration.httpClient();
-        final RestTemplate restTemplate = configuration.restTemplate();
+        dmStoreRestTemplate = configuration.restTemplate();
 
-        documentStoreClient = new DocumentStoreClient(securityUtils, restTemplate, httpClient, applicationParams);
+        documentStoreClient =
+            new DocumentStoreClient(securityUtils, dmStoreRestTemplate, httpClient, applicationParams);
     }
 
     @AfterEach
-    void tearDown() throws IOException {
+    void tearDown() throws Exception {
         httpClient.close();
+        ((HttpComponentsClientHttpRequestFactory) dmStoreRestTemplate.getRequestFactory()).destroy();
         dmStore.stop();
     }
 
@@ -174,6 +178,7 @@ class DocumentStoreClientCompressedResponseTest {
 
         assertNoHopByHopHeaders(out::getHeader);
         assertEquals("kept", out.getHeader("X-Document-Header"));
+        assertEquals("kept", out.getHeader("Proxy-Status"));
         assertArrayEquals(PDF, out.getContentAsByteArray());
     }
 
@@ -185,6 +190,7 @@ class DocumentStoreClientCompressedResponseTest {
 
         assertNoHopByHopHeaders(name -> response.getHeaders().getFirst(name));
         assertEquals("kept", response.getHeaders().getFirst("X-Document-Header"));
+        assertEquals("kept", response.getHeaders().getFirst("Proxy-Status"));
     }
 
     private ResponseDefinitionBuilder hopByHopResponse() {
@@ -198,11 +204,12 @@ class DocumentStoreClientCompressedResponseTest {
             .withHeader("Connection", "X-Named-By-Connection")
             .withHeader("X-Named-By-Connection", "drop me")
             .withHeader("X-Document-Header", "kept")
+            .withHeader("Proxy-Status", "kept")
             .withBody(PDF);
     }
 
     private void assertNoHopByHopHeaders(final Function<String, String> header) {
-        for (String name : List.of("Keep-Alive", "Proxy-Authenticate", "Trailer", "Upgrade", "TE",
+        for (String name : List.of("Connection", "Keep-Alive", "Proxy-Authenticate", "Trailer", "Upgrade", "TE",
                                    "Transfer-Encoding", "X-Named-By-Connection")) {
             assertNull(header.apply(name), name + " must not be forwarded");
         }
