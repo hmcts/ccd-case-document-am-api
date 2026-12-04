@@ -6,7 +6,7 @@ plugins {
   id 'au.com.dius.pact' version '4.7.7'
   id 'com.github.ben-manes.versions' version '0.51.0' // 52+ is buggy
   id 'com.github.spacialcircumstances.gradle-cucumber-reporting' version '0.1.25'
-  id 'info.solidsoft.pitest' version '1.15.0'
+  id 'info.solidsoft.pitest' version '1.19.0'
   id 'io.spring.dependency-management' version '1.1.7'
   id 'net.serenity-bdd.serenity-gradle-plugin' version '4.3.2'
   id 'org.owasp.dependencycheck' version '12.1.3'
