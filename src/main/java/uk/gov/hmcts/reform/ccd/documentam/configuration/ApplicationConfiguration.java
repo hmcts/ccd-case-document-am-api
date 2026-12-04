@@ -94,6 +94,7 @@ public class ApplicationConfiguration {
         return HttpClientBuilder
             .create()
             .useSystemProperties()
+            .disableContentCompression()
             .setDefaultRequestConfig(config)
             .build();
     }
@@ -132,6 +133,7 @@ public class ApplicationConfiguration {
 
         return HttpClients.custom()
             .useSystemProperties()
+            .disableContentCompression()
             .setDefaultRequestConfig(requestConfig)
             .setConnectionManager(cm)
             .evictIdleConnections(TimeValue.ofSeconds(maxSecondsIdleConnection))
