@@ -65,9 +65,8 @@ import static uk.gov.hmcts.reform.ccd.documentam.apihelper.Constants.RESOURCE_NO
 public class DocumentStoreClient {
 
     private static final String PROXY_HEADER_PREFIX = "proxy-";
-    private static final Set<String> NON_FORWARDED_RESPONSE_HEADERS = Set.of(
-        "content-encoding", "content-length", "transfer-encoding", "content-md5",
-        "connection", "keep-alive", "te", "trailer", "upgrade"
+    private static final Set<String> HOP_BY_HOP_RESPONSE_HEADERS = Set.of(
+        "connection", "keep-alive", "te", "trailer", "transfer-encoding", "upgrade"
     );
 
     private final RestTemplate restTemplate;
@@ -125,13 +124,9 @@ public class DocumentStoreClient {
                 ByteArrayResource.class
             );
 
-            final HttpHeaders forwardedHeaders = new HttpHeaders();
-            response.getHeaders().forEach((name, values) -> {
-                if (isForwardableResponseHeader(name)) {
-                    forwardedHeaders.addAll(name, values);
-                }
-            });
-            return new ResponseEntity<>(response.getBody(), forwardedHeaders, response.getStatusCode());
+            return new ResponseEntity<>(response.getBody(),
+                                        forwardableHeaders(response.getHeaders()),
+                                        response.getStatusCode());
         } catch (HttpClientErrorException exception) {
             if (HttpStatus.NOT_FOUND.equals(exception.getStatusCode())) {
                 throw new ResourceNotFoundException(String.format("%s %s", RESOURCE_NOT_FOUND, documentId), exception);
@@ -225,20 +220,33 @@ public class DocumentStoreClient {
     }
 
     private void mapResponseHeaders(Header[] responseHeaders, HttpServletResponse httpResponseOut) {
+        final HttpHeaders received = new HttpHeaders();
         for (Header header : responseHeaders) {
-            if (isForwardableResponseHeader(header.getName())) {
-                httpResponseOut.setHeader(header.getName(), header.getValue());
-            }
+            received.add(header.getName(), header.getValue());
         }
+        forwardableHeaders(received).forEach((name, values) -> values.forEach(
+            value -> httpResponseOut.addHeader(name, value)));
     }
 
     /**
-     * Entity-encoding and hop-by-hop headers describe the connection to dm-store (or the encoded form of the
-     * body it sent), not the body CDAM writes after the HTTP client has decoded it, so they must not be copied.
+     * The dm-store HTTP clients do not decode content encodings, so the entity headers (Content-Encoding,
+     * Content-Length, Content-MD5, Content-Range) stay accurate for the bytes forwarded. Only hop-by-hop
+     * headers, which describe the connection to dm-store rather than the document, are dropped.
      */
-    private static boolean isForwardableResponseHeader(final String name) {
-        return !NON_FORWARDED_RESPONSE_HEADERS.contains(name.toLowerCase(Locale.ROOT))
-            && !name.regionMatches(true, 0, PROXY_HEADER_PREFIX, 0, PROXY_HEADER_PREFIX.length());
+    private static HttpHeaders forwardableHeaders(final HttpHeaders received) {
+        final Set<String> namedByConnection = new HashSet<>();
+        received.getConnection().forEach(token -> namedByConnection.add(token.toLowerCase(Locale.ROOT)));
+
+        final HttpHeaders forwarded = new HttpHeaders();
+        received.forEach((name, values) -> {
+            final String lowerCaseName = name.toLowerCase(Locale.ROOT);
+            if (!HOP_BY_HOP_RESPONSE_HEADERS.contains(lowerCaseName)
+                && !lowerCaseName.startsWith(PROXY_HEADER_PREFIX)
+                && !namedByConnection.contains(lowerCaseName)) {
+                forwarded.addAll(name, values);
+            }
+        });
+        return forwarded;
     }
 
     public void deleteDocument(final UUID documentId, final Boolean permanent) {

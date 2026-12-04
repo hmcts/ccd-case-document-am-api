@@ -66,7 +66,7 @@ public class ApplicationConfiguration {
     @Bean
     public RestTemplate restTemplate() {
         RestTemplate restTemplate = new RestTemplate();
-        restTemplate.setRequestFactory(new HttpComponentsClientHttpRequestFactory(getHttpClient()));
+        restTemplate.setRequestFactory(new HttpComponentsClientHttpRequestFactory(getHttpClient(true)));
 
         List<ClientHttpRequestInterceptor> interceptors = restTemplate.getInterceptors();
         if (CollectionUtils.isEmpty(interceptors)) {
@@ -81,22 +81,26 @@ public class ApplicationConfiguration {
     @Bean
     public RestTemplate dataStoreRestTemplate() {
         RestTemplate restTemplate = new RestTemplate();
-        restTemplate.setRequestFactory(new HttpComponentsClientHttpRequestFactory(getHttpClient()));
+        restTemplate.setRequestFactory(new HttpComponentsClientHttpRequestFactory(getHttpClient(false)));
         return restTemplate;
     }
 
-    private CloseableHttpClient getHttpClient() {
+    private CloseableHttpClient getHttpClient(final boolean passCompressedContentThrough) {
         RequestConfig config = RequestConfig.custom()
                                             .setConnectionRequestTimeout(connectionTimeout, TimeUnit.MILLISECONDS)
                                             .setResponseTimeout(readTimeout, TimeUnit.MILLISECONDS)
                                             .build();
 
-        return HttpClientBuilder
+        final HttpClientBuilder builder = HttpClientBuilder
             .create()
             .useSystemProperties()
-            .disableContentCompression()
-            .setDefaultRequestConfig(config)
-            .build();
+            .setDefaultRequestConfig(config);
+
+        if (passCompressedContentThrough) {
+            builder.disableContentCompression();
+        }
+
+        return builder.build();
     }
 
     private CloseableHttpClient getPoolingHttpClient() {
