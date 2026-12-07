@@ -371,6 +371,15 @@
       ]
     },
     {
+      "id": "tec_backend",
+      "caseTypeId": ["TEC_BATCHES"],
+      "jurisdictionId": "TEC",
+      "permissions": [
+        "READ"
+      ],
+      "systemReadRole": "tec-system-user"
+    },
+    {
       "id": "pcs_api",
       "caseTypeId": ["*"],
       "jurisdictionId": "PCS",
