@@ -3,7 +3,6 @@
   <suppress><cve>CVE-2025-66614</cve></suppress>
   <suppress><cve>CVE-2025-68161</cve></suppress>
   <suppress><cve>CVE-2026-22731</cve></suppress>
-  <suppress><cve>CVE-2026-22732</cve></suppress>
   <suppress><cve>CVE-2026-22733</cve></suppress>
   <suppress><cve>CVE-2026-22735</cve></suppress>
   <suppress><cve>CVE-2026-22737</cve></suppress>
@@ -46,7 +45,6 @@
   <suppress><cve>CVE-2026-41852</cve></suppress>
   <suppress><cve>CVE-2026-41853</cve></suppress>
   <suppress><cve>CVE-2026-41854</cve></suppress>
-  <suppress><cve>CVE-2026-41855</cve></suppress>
   <suppress><cve>CVE-2026-47838</cve></suppress>
   <suppress><cve>CVE-2026-47841</cve></suppress>
   <suppress><cve>CVE-2026-47842</cve></suppress>
