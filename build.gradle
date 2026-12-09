@@ -350,7 +350,7 @@ dependencies {
 
   testImplementation libraries.junit5
 
-  testImplementation "com.github.hmcts:befta-fw:9.2.12"
+  testImplementation "com.github.hmcts:befta-fw:9.2.12_CME-1134"
   testImplementation "com.github.hmcts:ccd-test-definitions:7.26.16"
   testImplementation "com.github.hmcts:fortify-client:1.4.10:all"
   testImplementation "org.assertj:assertj-vavr:0.5.1"
