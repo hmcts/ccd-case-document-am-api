@@ -3,7 +3,7 @@ plugins {
   id 'checkstyle'
   id 'pmd'
   id 'jacoco'
-  id 'au.com.dius.pact' version '4.6.18'
+  id 'au.com.dius.pact' version '4.7.7'
   id 'com.github.ben-manes.versions' version '0.51.0' // 52+ is buggy
   id 'com.github.spacialcircumstances.gradle-cucumber-reporting' version '0.1.25'
   id 'info.solidsoft.pitest' version '1.15.0'
@@ -11,7 +11,7 @@ plugins {
   id 'net.serenity-bdd.serenity-gradle-plugin' version '4.3.2'
   id 'org.owasp.dependencycheck' version '12.1.3'
   id 'org.sonarqube' version '7.1.0.6387'
-  id 'org.springframework.boot' version '3.5.8'
+  id 'org.springframework.boot' version '3.5.16'
   id 'uk.gov.hmcts.java' version '0.12.70'
 
 }
@@ -21,7 +21,7 @@ ext {
   set('spring-framework.version', '6.2.14')
   set('spring-security.version', '6.5.7')
   set('tomcat.version', '10.1.61')
-  set('log4j2.version', '2.24.3')
+  set('log4j2.version', '2.25.4')
   set('jackson.version', '2.18.12')
   set('snakeyaml.version', '2.3')
   // Align Pact's separately resolved fluent client with the direct HttpClient dependency.
@@ -32,7 +32,7 @@ ext {
   junitPlatform       = '1.13.4'
   jjwt                = '0.13.0'
   lombok              = '1.18.48'
-  groovy              = '4.0.28'
+  groovy              = '4.0.33'
 
   // TEST VERSIONS
   pactVersion         = '4.6.17'
@@ -256,6 +256,25 @@ dependencyCheck {
   suppressionFile = 'config/owasp/suppressions.xml'
 }
 
+tasks.register("printAuditLogTag") {
+  group = "Help"
+  description = "Prints the audit log tag used by AuditLogFormatter."
+  dependsOn classes
+
+  doLast {
+    URL[] classpathUrls = sourceSets.main.runtimeClasspath.files.collect { it.toURI().toURL() } as URL[]
+    URLClassLoader classLoader = new URLClassLoader(classpathUrls, (ClassLoader) null)
+    Class<?> formatterClass = Class.forName(
+      "uk.gov.hmcts.reform.ccd.documentam.auditlog.AuditLogFormatter",
+      false,
+      classLoader
+    )
+    def tagField = formatterClass.getDeclaredField("TAG")
+    tagField.setAccessible(true)
+    println tagField.get(null)
+  }
+}
+
 dependencyUpdates.resolutionStrategy = {
   componentSelection { rules ->
     rules.all { ComponentSelection selection ->
@@ -308,16 +327,14 @@ dependencies {
   implementation group: 'org.springdoc', name: 'springdoc-openapi-starter-webmvc-ui', version: '2.8.13'
 
   // HMCTS Dependencies
-  implementation group: 'com.github.hmcts', name: 'idam-java-client', version: '3.0.5'
+  implementation group: 'com.github.hmcts', name: 'idam-java-client', version: '3.1.0'
   implementation group: 'com.github.hmcts', name: 'service-auth-provider-java-client', version: '5.3.3'
   implementation group: 'com.github.hmcts.java-logging', name: 'logging', version: '8.0.0'
 
 
   implementation group: 'com.auth0', name: 'java-jwt', version: '4.6.2'
-  implementation group: 'com.github.ben-manes.caffeine', name: 'caffeine', version: '3.2.2'
+  implementation group: 'com.github.ben-manes.caffeine', name: 'caffeine', version: '3.3.1'
   implementation group: 'com.github.spotbugs', name: 'spotbugs-annotations', version: '4.9.3'
-  implementation group: 'com.microsoft.azure', name: 'applicationinsights-spring-boot-starter', version: '2.6.4'
-  implementation group: 'commons-beanutils', name: 'commons-beanutils', version: '1.11.0'
   implementation group: 'io.jsonwebtoken', name: 'jjwt-api', version: jjwt
   implementation group: 'io.jsonwebtoken', name: 'jjwt-impl', version: jjwt
   runtimeOnly group: 'io.jsonwebtoken', name: 'jjwt-jackson', version: jjwt
