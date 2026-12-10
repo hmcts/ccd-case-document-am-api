@@ -18,8 +18,13 @@ plugins {
 
 ext {
   set('springCloudVersion', '2025.0.0')
-  set('spring-framework.version', '6.2.14')
-  set('spring-security.version', '6.5.7')
+  // Keep the Spring Boot 3 release line and use its compatible Spring 6 security patches.
+  set('spring-framework.version', '6.2.19')
+  set('spring-security.version', '6.5.11')
+  // Align Pact's transitive Kotlin libraries at the fixed release for CVE-2026-53914.
+  set('kotlin.version', '2.4.20')
+  // Keep Pact's Netty modules aligned, including the XML, OCSP and SNI security fixes.
+  set('netty.version', '4.1.142.Final')
   set('tomcat.version', '10.1.61')
   set('log4j2.version', '2.25.4')
   set('jackson.version', '2.18.12')
@@ -301,6 +306,9 @@ dependencies {
   constraints {
     implementation('commons-fileupload:commons-fileupload:1.6.0') {
       because 'Fix CVE-2025-48976 multipart header resource exhaustion'
+    }
+    contractTestImplementation('org.apache.tika:tika-core:3.2.3') {
+      because 'Fix CVE-2025-66516 XXE in the Tika dependency brought in by Pact'
     }
   }
 
