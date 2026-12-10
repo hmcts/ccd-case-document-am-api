@@ -384,7 +384,8 @@
         "READ",
         "UPDATE",
         "DELETE"
-      ]
+      ],
+      "systemReadRole": "pcs-system-update"
     },
     {
       "id": "pcs_frontend",
