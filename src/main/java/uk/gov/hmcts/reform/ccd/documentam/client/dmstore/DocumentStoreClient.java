@@ -411,7 +411,11 @@ public class DocumentStoreClient {
     }
 
     /**
+     * Builds the multipart upload entity for DM Store.
+     *
+     * @param documentUploadRequest upload request containing files and metadata
      * @param multipartBoundary optional fixed boundary for contract tests; null uses a generated boundary
+     * @return multipart HTTP entity
      */
     public org.apache.hc.core5.http.HttpEntity buildUploadStreamEntity(DocumentUploadRequest documentUploadRequest,
                                                                       String multipartBoundary)
