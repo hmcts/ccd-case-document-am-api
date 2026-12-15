@@ -125,6 +125,7 @@
       "caseTypeId": ["CIVIL" ,"GENERALAPPLICATION"],
       "jurisdictionId": "CIVIL",
       "permissions": [
+        "ATTACH",
         "CREATE",
         "READ",
         "UPDATE"
@@ -150,6 +151,9 @@
       ],
       "caseTypeIdOptionalFor" : [
         "HASHTOKEN"
+      ],
+      "jurisdictionIdOptionalFor" : [
+        "HASHTOKEN"
       ]
     },
     {
@@ -174,20 +178,24 @@
       ]
     },
     {
-      "id": "finrem_document_generator",
-      "caseTypeId": ["FinancialRemedyContested","FinancialRemedyMVP2"],
+      "id": "finrem_case_orchestration",
+      "caseTypeId": ["FinancialRemedyContested","FinancialRemedyMVP2", "FINREM_ExceptionRecord"],
       "jurisdictionId": "DIVORCE",
       "permissions": [
         "CREATE",
         "READ",
-        "DELETE",
-        "UPDATE"
+        "UPDATE",
+        "DELETE"
       ]
     },
     {
-      "id": "finrem_case_orchestration",
-      "caseTypeId": ["*"],
-      "jurisdictionId": "*",
+      "id": "finrem_citizen_ui",
+      "caseTypeId": [
+        "FinancialRemedyContested",
+        "FinancialRemedyMVP2",
+        "FINREM_ExceptionRecord"
+      ],
+      "jurisdictionId": "DIVORCE",
       "permissions": [
         "CREATE",
         "READ",
@@ -229,6 +237,7 @@
       "caseTypeId": ["*"],
       "jurisdictionId": "EMPLOYMENT",
       "permissions": [
+        "ATTACH",
         "CREATE",
         "READ"
       ]
@@ -337,6 +346,7 @@
       ],
       "jurisdictionId": "*",
       "permissions": [
+        "ATTACH",
         "CREATE",
         "READ",
         "UPDATE",
@@ -355,14 +365,67 @@
       ]
     },
     {
+      "id": "deed_poll_api",
+      "caseTypeId": ["DEEDPOLL"],
+      "jurisdictionId": "DEEDPOLL",
+      "permissions": [
+        "CREATE",
+        "READ",
+        "UPDATE"
+      ]
+    },
+    {
       "id": "pcs_api",
-      "caseTypeId": ["PCS"],
-      "jurisdictionId": "CIVIL",
+      "caseTypeId": ["*"],
+      "jurisdictionId": "PCS",
+      "permissions": [
+        "ATTACH",
+        "CREATE",
+        "READ",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "id": "pcs_frontend",
+      "caseTypeId": ["*"],
+      "jurisdictionId": "PCS",
       "permissions": [
         "CREATE",
         "READ",
         "UPDATE",
         "DELETE"
       ]
-    }]
+    },
+      {
+        "id": "pt_api",
+        "caseTypeId": ["*"],
+        "jurisdictionId": "PT",
+        "permissions": [
+          "ATTACH",
+          "CREATE",
+          "READ",
+          "UPDATE",
+          "DELETE"
+        ]
+      },
+      {
+        "id": "pt_frontend",
+        "caseTypeId": ["*"],
+        "jurisdictionId": "PT",
+        "permissions": [
+          "CREATE",
+          "READ",
+          "UPDATE",
+          "DELETE"
+        ]
+      },{
+        "id": "ccd_case_disposer",
+        "caseTypeId": ["*"],
+        "jurisdictionId": "*",
+        "permissions": [
+          "HASHTOKEN"
+        ]
+      }
+    ]
 }

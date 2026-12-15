@@ -1,0 +1,16 @@
+{
+  "_guid_": "F-125_Swagger_JSON",
+  "title": "Verify swagger JSON Content",
+
+  "productName": "CCD Case Document Am Api",
+  "operationName": "Get Swagger JSON",
+
+  "method": "GET",
+  "uri": "/v3/api-docs",
+
+  "expectedResponse": {
+    "headers" : {
+      "Content-Type" : "application/json"
+    }
+  }
+}
