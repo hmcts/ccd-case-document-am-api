@@ -22,6 +22,7 @@ ext {
   set('snakeyaml.version', '2.6')
   junit               = '6.1.3'
   junitPlatform       = '6.1.3'
+  cucumber            = '8.1.0'
   jjwt                = '0.13.0'
   lombok              = '1.18.48'
   groovy              = '4.0.33'
@@ -31,13 +32,15 @@ ext {
 }
 
 ext.libraries = [
-  junit5: [
+  junit6: [
     "org.junit.jupiter:junit-jupiter-api:${junit}",
     "org.junit.jupiter:junit-jupiter-engine:${junit}",
     "org.junit.jupiter:junit-jupiter-params:${junit}",
     "org.junit.platform:junit-platform-commons:${junitPlatform}",
     "org.junit.platform:junit-platform-engine:${junitPlatform}",
     "org.junit.platform:junit-platform-launcher:${junitPlatform}",
+    "org.junit.platform:junit-platform-suite-api:${junitPlatform}",
+    "org.junit.platform:junit-platform-suite-engine:${junitPlatform}",
     "org.apiguardian:apiguardian-api:1.1.2"
   ]
 ]
@@ -45,6 +48,7 @@ ext.libraries = [
 dependencyManagement {
   dependencies {
     dependency 'org.apache.commons:commons-lang3:3.18.0'
+    dependency 'org.opentest4j:opentest4j:1.3.0'
   }
   imports {
     mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
@@ -73,6 +77,8 @@ java {
   toolchain {
     languageVersion = JavaLanguageVersion.of(21)
   }
+  sourceCompatibility = JavaVersion.VERSION_21
+  targetCompatibility = JavaVersion.VERSION_21
 }
 
 application {
@@ -109,6 +115,7 @@ sourceSets {
 }
 
 tasks.withType(JavaCompile) {
+  options.release = 21
   options.compilerArgs << "-Xlint:unchecked" << "-Xlint:deprecation"
 }
 
@@ -176,7 +183,7 @@ task smokeTestsJunit(type: Test, description: 'Runs the smoke tests with JUnit.'
   include "uk/gov/hmcts/ccd/documentam/befta/**"
   failOnNoDiscoveredTests = false  // Required to handle split task execution
   useJUnitPlatform {
-    includeTags 'smoke'
+    includeTags 'Smoke'
   }
 
   outputs.upToDateWhen { false }
@@ -349,9 +356,9 @@ dependencies {
   testAnnotationProcessor "org.projectlombok:lombok:${lombok}"
   integrationTestAnnotationProcessor "org.projectlombok:lombok:${lombok}"
 
-  testImplementation libraries.junit5
+  testImplementation libraries.junit6
 
-  testImplementation "com.github.hmcts:befta-fw:9.2.12_CME-1126"
+  testImplementation "com.github.hmcts:befta-fw:9.2.12_CME-1126-SNAPSHOT2"
   testImplementation "com.github.hmcts:ccd-test-definitions:7.26.16"
   testImplementation "com.github.hmcts:fortify-client:1.4.10:all"
   testImplementation "org.assertj:assertj-vavr:0.5.1"
@@ -367,6 +374,8 @@ dependencies {
   functionalTestImplementation "org.apache.groovy:groovy:${groovy}"
   functionalTestImplementation "org.apache.groovy:groovy-json:${groovy}"
   functionalTestImplementation "org.apache.groovy:groovy-xml:${groovy}"
+  functionalTestImplementation "io.cucumber:cucumber-java:${cucumber}"
+  functionalTestImplementation "io.cucumber:cucumber-junit-platform-engine:${cucumber}"
 
   cucumberRuntime "org.apache.groovy:groovy:${groovy}"
   cucumberRuntime "org.apache.groovy:groovy-json:${groovy}"
