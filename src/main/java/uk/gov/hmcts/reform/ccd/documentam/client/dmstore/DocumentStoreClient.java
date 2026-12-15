@@ -48,6 +48,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.ZonedDateTime;
 import java.util.HashSet;
 import java.util.Map;
@@ -68,7 +69,7 @@ public class DocumentStoreClient {
     private final ApplicationParams applicationParams;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final SecurityUtils securityUtils;
-
+    private Clock clock = Clock.systemDefaultZone();
 
     @Autowired
     public DocumentStoreClient(SecurityUtils securityUtils, final RestTemplate restTemplate,
@@ -78,6 +79,13 @@ public class DocumentStoreClient {
         this.restTemplate = restTemplate;
         this.httpClient = httpClient;
         this.applicationParams = applicationParams;
+    }
+
+    /**
+     * Allows contract tests to freeze time so multipart ttl matches the Pact expectation.
+     */
+    public void setClock(Clock clock) {
+        this.clock = clock;
     }
 
     @Retryable(retryFor = {HttpServerErrorException.class, SocketTimeoutException.class},
@@ -291,7 +299,7 @@ public class DocumentStoreClient {
     }
 
     private String getEffectiveTTL() {
-        final ZonedDateTime currentDateTime = ZonedDateTime.now();
+        final ZonedDateTime currentDateTime = ZonedDateTime.now(clock);
         return currentDateTime.plusDays(applicationParams.getDocumentTtlInDays()).format(DM_DATE_TIME_FORMATTER);
     }
 
@@ -316,8 +324,13 @@ public class DocumentStoreClient {
         maxAttemptsExpression = "${retry.maxAttempts}",
         backoff = @Backoff(delayExpression = "${retry.maxDelay}"))
     public DmUploadResponse uploadDocumentsAsStream(final DocumentUploadRequest documentUploadRequest) {
+        return uploadDocumentsAsStream(documentUploadRequest, null);
+    }
+
+    public DmUploadResponse uploadDocumentsAsStream(final DocumentUploadRequest documentUploadRequest,
+                                                    final String multipartBoundary) {
         try {
-            HttpPost request = buildStreamUploadHttpRequest(documentUploadRequest);
+            HttpPost request = buildStreamUploadHttpRequest(documentUploadRequest, multipartBoundary);
             try (ClassicHttpResponse httpClientResponse = httpClient.executeOpen(null, request, null)) {
                 HttpStatus statusCode = HttpStatus.valueOf(httpClientResponse.getCode());
                 return handleUploadStreamResponse(statusCode, httpClientResponse);
@@ -377,19 +390,32 @@ public class DocumentStoreClient {
             + "Response: " + responseBody);
     }
 
-    private HttpPost buildStreamUploadHttpRequest(final DocumentUploadRequest documentUploadRequest)
+    private HttpPost buildStreamUploadHttpRequest(final DocumentUploadRequest documentUploadRequest,
+                                                  final String multipartBoundary)
         throws IOException {
         HttpPost httpPost = new HttpPost(
             String.format("%s/documents", applicationParams.getDocumentURL()));
         setCommonRequestHeaders(httpPost);
-        httpPost.setEntity(buildUploadStreamEntity(documentUploadRequest));
+        httpPost.setEntity(buildUploadStreamEntity(documentUploadRequest, multipartBoundary));
 
         return httpPost;
     }
 
     public org.apache.hc.core5.http.HttpEntity buildUploadStreamEntity(DocumentUploadRequest documentUploadRequest)
         throws IOException {
+        return buildUploadStreamEntity(documentUploadRequest, null);
+    }
+
+    /**
+     * @param multipartBoundary optional fixed boundary for contract tests; null uses a generated boundary
+     */
+    public org.apache.hc.core5.http.HttpEntity buildUploadStreamEntity(DocumentUploadRequest documentUploadRequest,
+                                                                      String multipartBoundary)
+        throws IOException {
         MultipartEntityBuilder builder = MultipartEntityBuilder.create();
+        if (multipartBoundary != null) {
+            builder.setBoundary(multipartBoundary);
+        }
 
         builder.addTextBody(Constants.CLASSIFICATION, documentUploadRequest.getClassification());
         builder.addTextBody("metadata[jurisdiction]", documentUploadRequest.getJurisdictionId());
