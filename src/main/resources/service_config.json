@@ -125,6 +125,7 @@
       "caseTypeId": ["CIVIL" ,"GENERALAPPLICATION"],
       "jurisdictionId": "CIVIL",
       "permissions": [
+        "ATTACH",
         "CREATE",
         "READ",
         "UPDATE"
@@ -149,6 +150,9 @@
         "HASHTOKEN"
       ],
       "caseTypeIdOptionalFor" : [
+        "HASHTOKEN"
+      ],
+      "jurisdictionIdOptionalFor" : [
         "HASHTOKEN"
       ]
     },
@@ -407,6 +411,7 @@
         "caseTypeId": ["*"],
         "jurisdictionId": "PT",
         "permissions": [
+          "ATTACH",
           "CREATE",
           "READ",
           "UPDATE",
