@@ -50,6 +50,7 @@ import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.ZonedDateTime;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -62,6 +63,11 @@ import static uk.gov.hmcts.reform.ccd.documentam.apihelper.Constants.RESOURCE_NO
 @Component
 @Slf4j
 public class DocumentStoreClient {
+
+    private static final Set<String> HOP_BY_HOP_RESPONSE_HEADERS = Set.of(
+        "connection", "keep-alive", "te", "trailer", "transfer-encoding", "upgrade",
+        "proxy-connection", "proxy-authenticate", "proxy-authorization"
+    );
 
     private final RestTemplate restTemplate;
     private final CloseableHttpClient httpClient;
@@ -111,12 +117,16 @@ public class DocumentStoreClient {
     @SuppressWarnings("ConstantConditions")
     public ResponseEntity<ByteArrayResource> getDocumentAsBinary(final UUID documentId) {
         try {
-            return restTemplate.exchange(
+            final ResponseEntity<ByteArrayResource> response = restTemplate.exchange(
                 String.format("%s/documents/%s/binary", applicationParams.getDocumentURL(), documentId),
                 GET,
                 getRequestHttpEntity(),
                 ByteArrayResource.class
             );
+
+            return new ResponseEntity<>(response.getBody(),
+                                        forwardableHeaders(response.getHeaders()),
+                                        response.getStatusCode());
         } catch (HttpClientErrorException exception) {
             if (HttpStatus.NOT_FOUND.equals(exception.getStatusCode())) {
                 throw new ResourceNotFoundException(String.format("%s %s", RESOURCE_NOT_FOUND, documentId), exception);
@@ -210,9 +220,32 @@ public class DocumentStoreClient {
     }
 
     private void mapResponseHeaders(Header[] responseHeaders, HttpServletResponse httpResponseOut) {
+        final HttpHeaders received = new HttpHeaders();
         for (Header header : responseHeaders) {
-            httpResponseOut.setHeader(header.getName(), header.getValue());
+            received.add(header.getName(), header.getValue());
         }
+        forwardableHeaders(received).forEach((name, values) -> values.forEach(
+            value -> httpResponseOut.setHeader(name, value)));
+    }
+
+    /**
+     * The dm-store HTTP clients do not decode content encodings, so the entity headers (Content-Encoding,
+     * Content-Length, Content-MD5, Content-Range) stay accurate for the bytes forwarded. Only hop-by-hop
+     * headers, which describe the connection to dm-store rather than the document, are dropped.
+     */
+    private static HttpHeaders forwardableHeaders(final HttpHeaders received) {
+        final Set<String> namedByConnection = new HashSet<>();
+        received.getConnection().forEach(token -> namedByConnection.add(token.toLowerCase(Locale.ROOT)));
+
+        final HttpHeaders forwarded = new HttpHeaders();
+        received.forEach((name, values) -> {
+            final String lowerCaseName = name.toLowerCase(Locale.ROOT);
+            if (!HOP_BY_HOP_RESPONSE_HEADERS.contains(lowerCaseName)
+                && !namedByConnection.contains(lowerCaseName)) {
+                forwarded.addAll(name, values);
+            }
+        });
+        return forwarded;
     }
 
     public void deleteDocument(final UUID documentId, final Boolean permanent) {
