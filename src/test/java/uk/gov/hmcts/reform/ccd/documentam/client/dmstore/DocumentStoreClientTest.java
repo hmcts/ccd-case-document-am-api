@@ -43,10 +43,15 @@ import uk.gov.hmcts.reform.ccd.documentam.security.SecurityUtils;
 import uk.gov.hmcts.reform.idam.client.models.UserInfo;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,6 +82,7 @@ import static uk.gov.hmcts.reform.ccd.documentam.TestFixture.buildTtlRequest;
 import static uk.gov.hmcts.reform.ccd.documentam.apihelper.Constants.CONTENT_DISPOSITION;
 import static uk.gov.hmcts.reform.ccd.documentam.apihelper.Constants.CONTENT_TYPE;
 import static uk.gov.hmcts.reform.ccd.documentam.apihelper.Constants.DATA_SOURCE;
+import static uk.gov.hmcts.reform.ccd.documentam.apihelper.Constants.DM_DATE_TIME_FORMATTER;
 import static uk.gov.hmcts.reform.ccd.documentam.apihelper.Constants.ORIGINAL_FILE_NAME;
 import static uk.gov.hmcts.reform.ccd.documentam.apihelper.Constants.RESOURCE_NOT_FOUND;
 
@@ -898,10 +904,54 @@ class DocumentStoreClientTest implements TestFixture {
         verify(httpClient).executeOpen(eq(null), any(HttpPost.class), eq(null));
     }
 
+    @Test
+    void shouldUploadDocumentsAsStreamWithFixedClockAndMultipartBoundary() throws IOException {
+        Clock fixedClock = Clock.fixed(Instant.parse("2024-06-15T10:15:30Z"), ZoneOffset.UTC);
+        underTest.setClock(fixedClock);
+        doReturn(1).when(applicationParams).getDocumentTtlInDays();
+
+        DmUploadResponse expectedResponse = createMockDmUploadResponse();
+        when(httpClientResponse.getCode()).thenReturn(HttpStatus.OK.value());
+        when(httpClient.executeOpen(eq(null), any(HttpPost.class), eq(null))).thenReturn(httpClientResponse);
+
+        org.apache.hc.core5.http.HttpEntity mockEntity = mock(org.apache.hc.core5.http.HttpEntity.class);
+        ObjectMapper realObjectMapper = new ObjectMapper();
+        String validJson = realObjectMapper.writeValueAsString(expectedResponse);
+        when(httpClientResponse.getEntity()).thenReturn(mockEntity);
+        when(mockEntity.getContent())
+            .thenReturn(new ByteArrayInputStream(validJson.getBytes(StandardCharsets.UTF_8)));
+
+        String boundary = "FIXED-BOUNDARY-ABC";
+
+        DmUploadResponse result = underTest.uploadDocumentsAsStream(createMockUploadRequest(), boundary);
+
+        assertEquals(expectedResponse, result);
+
+        org.mockito.ArgumentCaptor<HttpPost> postCaptor =
+            org.mockito.ArgumentCaptor.forClass(HttpPost.class);
+        verify(httpClient).executeOpen(eq(null), postCaptor.capture(), eq(null));
+
+        org.apache.hc.core5.http.HttpEntity requestEntity = postCaptor.getValue().getEntity();
+        assertTrue(requestEntity.getContentType().contains(boundary));
+
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        requestEntity.writeTo(outputStream);
+        String body = outputStream.toString(StandardCharsets.UTF_8);
+        String expectedTtl = ZonedDateTime.now(fixedClock).plusDays(1).format(DM_DATE_TIME_FORMATTER);
+        assertTrue(body.contains(boundary));
+        assertTrue(body.contains(expectedTtl));
+
+        org.apache.hc.core5.http.HttpEntity defaultBoundaryEntity =
+            underTest.buildUploadStreamEntity(createMockUploadRequest());
+        assertNotNull(defaultBoundaryEntity.getContentType());
+        assertTrue(defaultBoundaryEntity.getContentType().contains("multipart/form-data"));
+    }
+
     private DocumentUploadRequest createMockUploadRequest() {
         MultipartFile mockFile = mock(MultipartFile.class);
         try {
-            when(mockFile.getInputStream()).thenReturn(mock(InputStream.class));
+            when(mockFile.getInputStream())
+                .thenAnswer(invocation -> new ByteArrayInputStream("file-content".getBytes()));
             when(mockFile.getOriginalFilename()).thenReturn("test.pdf");
         } catch (IOException e) {
             throw new RuntimeException(e);

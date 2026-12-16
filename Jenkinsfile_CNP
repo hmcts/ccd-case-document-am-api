@@ -100,6 +100,7 @@ withPipeline("java", product, component) {
   enableCveDashboardIngestion()
   onMaster {
     enablePactAs([
+      AppPipelineDsl.PactRoles.CONSUMER,
       AppPipelineDsl.PactRoles.PROVIDER
     ])
   }
@@ -107,6 +108,7 @@ withPipeline("java", product, component) {
   onPR {
     def githubApi = new GithubAPI(this)
     enablePactAs([
+      AppPipelineDsl.PactRoles.CONSUMER,
       AppPipelineDsl.PactRoles.PROVIDER
     ])
   }
