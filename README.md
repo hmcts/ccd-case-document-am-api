@@ -128,33 +128,16 @@ DELETE /cases/documents/{documentId}
         - permanent {boolean}
 
 ### Functional Tests
-The functional tests are located in `functionalTest` folder. These are the tests run against an environment. For example if you would
-like to test your local environment you'll need to export the following variables on your `.bash_profile` script.
-
+For a local environment started by `ccd-docker`, run the script to execute a command with the environment applied:
 
 ```bash
-#Smoke/Functional Tests
-export BEFTA_S2S_CLIENT_ID=ccd_gw
-export BEFTA_S2S_CLIENT_SECRET=AAAAAAAAAAAAAAAC
-export BEFTA_RESPONSE_HEADER_CHECK_POLICY=JUST_WARN
-export CASE_DOC_AM_URL=http://localhost:4455
-export DM_STORE_URL=http://localhost:4506
-export CCD_BEFTA_CITIZEN_2_PWD=Pa55word11
-export CCD_BEFTA_CASEWORKER_2_SOLICITOR_1_PWD=Pa55word11
-export DM_STORE_BASE_URL=http://localhost:4506
-export BEFTA_S2S_CLIENT_ID_OF_CCD_DATA=ccd_data
-export BEFTA_S2S_CLIENT_SECRET_OF_CCD_DATA=AAAAAAAAAAAAAAAB
-export CASE_DOCUMENT_AM_URL=http://localhost:4455
-export BEFTA_S2S_CLIENT_ID_OF_BULK_SCAN_PROCESSOR=bulk_scan_processor
-export BEFTA_S2S_CLIENT_SECRET_OF_BULK_SCAN_PROCESSOR=AAAAAAAAAAAAAAAA
-export BEFTA_S2S_CLIENT_ID_OF_BULK_SCAN_ORCHESTRATOR=bulk_scan_orchestrator
-export BEFTA_S2S_CLIENT_SECRET_OF_BULK_SCAN_ORCHESTRATOR=AAAAAAAAAAAAAAAA
-export CCD_DATA_STORE_API_BASE_URL=http://localhost:4452
-export CCD_DM_DOMAIN=http://localhost:4455
-export BEFTA_S2S_CLIENT_ID_OF_XUI_WEBAPP=xui_webapp
-export BEFTA_S2S_CLIENT_SECRET_OF_XUI_WEBAPP=AAAAAAAAAAAAAAAA
-export DM_STORE_BASE_URL=http://localhost:4506
+./bin/set-befta-test-environment.sh ./gradlew smoke --no-daemon
+# -- or --
+./bin/set-befta-test-environment.sh ./gradlew functional --no-daemon
 ```
+
+The functional tests are located in `functionalTest` folder. These are the tests run against an environment. For example if you would
+like to test your local environment you'll need to export the following variables on your `.bash_profile` script.
 
 These tests also rely on the `CCD_BEFTA_JURISDICTION2.xlsx` file to be already imported. This file should be available in your local environment already.
 
