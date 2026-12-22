@@ -25,6 +25,7 @@ bin/main/
 /target/
 /BEFTA Report for Smoke Tests/
 /BEFTA Report for Functional Tests/
+befta_recent_executions_info_AAT.json
 
 ### Remote run configs
 .*-remote-env
